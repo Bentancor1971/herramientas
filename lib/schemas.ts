@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VALORES_MOTIVO } from "@/lib/bajas";
+import { VALORES_CATEGORIA, VALORES_ESTADO } from "@/lib/items";
 
 export const Id = z.guid("Id inválido");
 
@@ -9,6 +10,10 @@ const textoOpcional = (max: number, msg: string) =>
     (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null),
     z.string().max(max, msg).nullable(),
   );
+
+/** "" / null / undefined → null; si viene algo, tiene que ser uno de los valores. */
+const opcionOpcional = <T extends [string, ...string[]]>(valores: T, msg: string) =>
+  z.preprocess((v) => (v === "" || v == null ? null : v), z.enum(valores, { error: msg }).nullable());
 
 /** Acepta "0,5" y "0.5". "" → null. */
 const numeroOpcional = z.preprocess((v) => {
@@ -26,6 +31,8 @@ export const ItemSchema = z
     stock_minimo: numeroOpcional,
     ubicacion_id: z.preprocess((v) => (v === "" || v == null ? null : v), Id.nullable()),
     prestado_a: textoOpcional(80, "El nombre de a quién se lo prestaste es muy largo"),
+    categoria: opcionOpcional(VALORES_CATEGORIA, "Elegí nuevo o usado"),
+    estado: opcionOpcional(VALORES_ESTADO, "Elegí bien, medio o mal"),
     notas: textoOpcional(2000, "Las notas son muy largas (máx. 2000)"),
   })
   // El mínimo solo tiene sentido en materiales.
@@ -88,6 +95,8 @@ export function itemDesdeForm(formData: FormData) {
     stock_minimo: formData.get("stock_minimo"),
     ubicacion_id: formData.get("ubicacion_id"),
     prestado_a: formData.get("prestado_a"),
+    categoria: formData.get("categoria"),
+    estado: formData.get("estado"),
     notas: formData.get("notas"),
   });
 }

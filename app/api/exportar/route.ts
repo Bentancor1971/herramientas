@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hoy, VERSION_COPIA } from "@/lib/copia";
 import { firmarFotos } from "@/lib/fotos";
+import { textoCategoria, textoEstado } from "@/lib/items";
 import { createClient } from "@/lib/supabase/server";
 import { aUbicacion, porRuta } from "@/lib/ubicaciones";
 
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
     };
     const num = (n: number | null) => (n == null ? "" : String(n).replace(".", ","));
     const filas = [
-      ["Nombre", "Tipo", "Cantidad", "Unidad", "Mínimo", "Ubicación", "Prestado a", "Notas"],
+      ["Nombre", "Tipo", "Cantidad", "Unidad", "Mínimo", "Categoría", "Estado", "Ubicación", "Prestado a", "Notas"],
       // El CSV es el inventario actual: lo dado de baja no va (está en la copia JSON y en /bajas).
       ...items.filter((i) => !i.dado_de_baja_en).map((i) => [
         i.nombre,
@@ -60,6 +61,8 @@ export async function GET(request: Request) {
         num(i.cantidad),
         i.unidad,
         num(i.stock_minimo),
+        textoCategoria(i.categoria),
+        textoEstado(i.estado),
         i.ubicacion_id ? ruta.get(i.ubicacion_id) : "Sin ubicación",
         i.prestado_a,
         i.notas,
@@ -100,6 +103,8 @@ export async function GET(request: Request) {
       stock_minimo: i.stock_minimo,
       ubicacion_id: i.ubicacion_id,
       prestado_a: i.prestado_a,
+      categoria: i.categoria,
+      estado: i.estado,
       notas: i.notas,
       creado_en: i.creado_en,
       dado_de_baja_en: i.dado_de_baja_en,

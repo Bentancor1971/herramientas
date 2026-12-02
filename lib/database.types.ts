@@ -96,8 +96,10 @@ export type Database = {
         Row: {
           actualizado_en: string;
           cantidad: number;
+          categoria: string | null;
           creado_en: string;
           dado_de_baja_en: string | null;
+          estado: string | null;
           foto_path: string | null;
           id: string;
           nombre: string;
@@ -114,8 +116,10 @@ export type Database = {
         Insert: {
           actualizado_en?: string;
           cantidad?: number;
+          categoria?: string | null;
           creado_en?: string;
           dado_de_baja_en?: string | null;
+          estado?: string | null;
           foto_path?: string | null;
           id?: string;
           nombre: string;
@@ -131,8 +135,10 @@ export type Database = {
         Update: {
           actualizado_en?: string;
           cantidad?: number;
+          categoria?: string | null;
           creado_en?: string;
           dado_de_baja_en?: string | null;
+          estado?: string | null;
           foto_path?: string | null;
           id?: string;
           nombre?: string;

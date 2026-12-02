@@ -16,3 +16,23 @@ export function formatoCantidad(n: number | null | undefined) {
 export function estaParaReponer(it: Pick<Item, "tipo" | "stock_minimo">, cantidad: number) {
   return it.tipo === "material" && it.stock_minimo != null && cantidad <= it.stock_minimo;
 }
+
+/** Categoría del ítem (opcional). */
+export const CATEGORIAS = [
+  ["nuevo", "Nuevo"],
+  ["usado", "Usado"],
+] as const;
+
+/** Estado del ítem (opcional). */
+export const ESTADOS = [
+  ["bien", "Bien"],
+  ["medio", "Medio"],
+  ["mal", "Mal"],
+] as const;
+
+export const VALORES_CATEGORIA = CATEGORIAS.map(([v]) => v) as ["nuevo", "usado"];
+export const VALORES_ESTADO = ESTADOS.map(([v]) => v) as ["bien", "medio", "mal"];
+
+/** "usado" → "Usado"; null o desconocido → null. */
+export const textoCategoria = (v: string | null | undefined) => CATEGORIAS.find(([k]) => k === v)?.[1] ?? null;
+export const textoEstado = (v: string | null | undefined) => ESTADOS.find(([k]) => k === v)?.[1] ?? null;

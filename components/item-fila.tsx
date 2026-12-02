@@ -6,7 +6,7 @@ import { IconoHerramienta, IconoMaterial } from "@/components/iconos";
 import { ItemModal } from "@/components/item-form";
 import { useToast } from "@/components/toast";
 import { useUbicaciones } from "@/components/ubicaciones-context";
-import { estaParaReponer, formatoCantidad, type ItemVista } from "@/lib/items";
+import { estaParaReponer, formatoCantidad, textoCategoria, textoEstado, type ItemVista } from "@/lib/items";
 
 /**
  * Fila de un ítem: miniatura, nombre, datos (tipo, ruta, prestado, reponer) y cantidad.
@@ -64,6 +64,10 @@ export function ItemFila({
   }
 
   const meta: React.ReactNode[] = [esMaterial ? "Material" : "Herramienta"];
+  const categoria = textoCategoria(item.categoria);
+  const estado = textoEstado(item.estado);
+  if (categoria) meta.push(categoria);
+  if (estado) meta.push(`Estado: ${estado.toLowerCase()}`);
   if (ruta) meta.push(ruta);
   if (item.prestado_a) meta.push(<span className="font-semibold text-ink">Prestado a {item.prestado_a}</span>);
   if (reponer) meta.push(<span className="font-bold text-red">Reponer · mínimo {formatoCantidad(item.stock_minimo)}</span>);

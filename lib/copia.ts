@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VALORES_MOTIVO } from "@/lib/bajas";
+import { VALORES_CATEGORIA, VALORES_ESTADO } from "@/lib/items";
 
 /**
  * Formato de la copia de seguridad (JSON) y su validación. Lo usan el navegador (al leer el archivo)
@@ -9,6 +10,7 @@ import { VALORES_MOTIVO } from "@/lib/bajas";
  *   "app": "taller", "version": 1, "exportado_en": "2026-11-30T…",
  *   "ubicaciones": [{ id, nombre, padre_id, creado_en, foto?: { jpg: "<base64>" } }],
  *   "items":       [{ id, nombre, tipo, cantidad, unidad, stock_minimo, ubicacion_id, prestado_a,
+ *                     categoria, estado,
  *                     notas, creado_en, dado_de_baja_en, foto?: { jpg: "<base64>" } }],
  *   "proyectos":           [{ id, nombre, notas, estado, finalizado_en, creado_en }],
  *   "proyecto_materiales": [{ proyecto_id, item_id, cantidad, creado_en }],
@@ -53,6 +55,8 @@ export const FilaItem = z.object({
   stock_minimo: numeroNulo.optional().default(null).catch(null),
   ubicacion_id: idNulo.optional().default(null),
   prestado_a: textoNulo(80).optional().default(null),
+  categoria: z.enum(VALORES_CATEGORIA).nullable().optional().default(null).catch(null),
+  estado: z.enum(VALORES_ESTADO).nullable().optional().default(null).catch(null),
   notas: textoNulo(2000).optional().default(null),
   creado_en: fecha,
   foto_path: fotoPath,

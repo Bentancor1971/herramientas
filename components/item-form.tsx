@@ -11,7 +11,7 @@ import { Modal } from "@/components/modal";
 import { SelectUbicacion } from "@/components/select-ubicacion";
 import { useToast } from "@/components/toast";
 import { aplicarCambioFoto, type CambioFoto } from "@/lib/fotos-cliente";
-import type { ItemVista } from "@/lib/items";
+import { CATEGORIAS, ESTADOS, type ItemVista } from "@/lib/items";
 
 /** Modal para crear o editar un ítem (con foto). Con `item` edita; sin `item` crea. */
 export function ItemModal({
@@ -57,6 +57,32 @@ export function ItemModal({
   );
 }
 
+/** Lo último elegido al crear un ítem (tipo, categoría, estado): el próximo ítem nuevo arranca igual. */
+const CLAVE_ULTIMO = "taller:ultimo-item";
+type Ultimo = { tipo: string; categoria: string | null; estado: string | null };
+
+function leerUltimo(): Ultimo {
+  const base: Ultimo = { tipo: "herramienta", categoria: null, estado: null };
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_ULTIMO) ?? "null");
+    return {
+      tipo: g?.tipo === "material" ? "material" : "herramienta",
+      categoria: CATEGORIAS.some(([v]) => v === g?.categoria) ? g.categoria : null,
+      estado: ESTADOS.some(([v]) => v === g?.estado) ? g.estado : null,
+    };
+  } catch {
+    return base;
+  }
+}
+
+function guardarUltimo(u: Ultimo) {
+  try {
+    localStorage.setItem(CLAVE_ULTIMO, JSON.stringify(u));
+  } catch {
+    // Sin localStorage (modo privado, etc.): no pasa nada, solo no se recuerda.
+  }
+}
+
 function Formulario({
   item,
   ubicacionDefault,
@@ -72,7 +98,13 @@ function Formulario({
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [tipo, setTipo] = useState(item?.tipo ?? "herramienta");
+  // Editando: lo que tiene el ítem. Nuevo: lo último que se eligió al crear.
+  const [inicial] = useState<Ultimo>(() =>
+    item ? { tipo: item.tipo, categoria: item.categoria, estado: item.estado } : leerUltimo(),
+  );
+  const [tipo, setTipo] = useState(inicial.tipo);
+  const [categoria, setCategoria] = useState(inicial.categoria);
+  const [estado, setEstado] = useState(inicial.estado);
   const [foto, setFoto] = useState<CambioFoto>({ tipo: "igual" });
   const [error, setError] = useState<string>();
   const [pendiente, startTransition] = useTransition();
@@ -87,6 +119,7 @@ function Formulario({
       const r = item ? await editarItem(item.id, fd) : await crearItem(fd);
       if (!r.ok) return setError(r.error);
       const id = item ? item.id : (r.data as { id: string }).id;
+      if (!item) guardarUltimo({ tipo, categoria, estado });
       const errFoto = foto.tipo === "igual" ? null : await aplicarCambioFoto("item", id, foto);
       onCerrar();
       router.refresh();
@@ -158,6 +191,11 @@ function Formulario({
           </label>
         ))}
       </fieldset>
+
+      <div className="grid gap-3.5 sm:grid-cols-2">
+        <Opciones nombre="categoria" titulo="Categoría" opciones={CATEGORIAS} valor={categoria} onCambio={setCategoria} />
+        <Opciones nombre="estado" titulo="Estado" opciones={ESTADOS} valor={estado} onCambio={setEstado} />
+      </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <label className="grid gap-1.5 text-sm font-semibold">
@@ -238,6 +276,63 @@ function Formulario({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Grupo de opciones opcional (una sola a la vez), con tilde en la elegida.
+ * Tocar la que ya está elegida la desmarca. Sin elegir, el campo va vacío.
+ */
+function Opciones({
+  nombre,
+  titulo,
+  opciones,
+  valor,
+  onCambio,
+}: {
+  nombre: string;
+  titulo: string;
+  opciones: readonly (readonly [string, string])[];
+  valor: string | null;
+  onCambio: (v: string | null) => void;
+}) {
+  return (
+    <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0">
+      <legend className="mb-1.5 text-sm font-semibold">{titulo}</legend>
+      {/* Para que el formulario mande "" cuando no hay ninguna elegida. */}
+      {valor == null ? <input type="hidden" name={nombre} value="" /> : null}
+      {opciones.map(([v, texto]) => {
+        const elegida = valor === v;
+        return (
+          <label key={v} className="block">
+            <input
+              type="radio"
+              name={nombre}
+              value={v}
+              checked={elegida}
+              onChange={() => {}}
+              onClick={() => onCambio(elegida ? null : v)}
+              className="peer sr-only"
+            />
+            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line2 px-3.5 font-semibold peer-checked:border-ink peer-checked:bg-ink peer-checked:text-bg peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
+              {elegida ? (
+                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0">
+                  <path
+                    d="M3 8.5l3.2 3L13 4.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : null}
+              {texto}
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }
 

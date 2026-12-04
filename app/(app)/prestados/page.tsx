@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { ListaItems } from "@/components/item-fila";
+import { SeleccionItems } from "@/components/seleccion-items";
 import { MigasTodo } from "@/components/volver";
 import { itemsPrestados } from "@/lib/datos";
 import type { ItemVista } from "@/lib/items";
 
 export const metadata: Metadata = { title: "Prestados" };
 
-/** Ítems prestados, agrupados por persona. */
+/** Ítems prestados, agrupados por persona. Una sola selección para todos los grupos (devolver varios de una vez). */
 export default async function PrestadosPage() {
   const items = await itemsPrestados();
 
@@ -23,14 +24,22 @@ export default async function PrestadosPage() {
         Prestados <span className="font-medium text-mute">{items.length}</span>
       </h2>
       {items.length ? (
-        [...porPersona].map(([quien, lista]) => (
-          <section key={quien}>
-            <h3 className="mt-7 mb-2.5 flex items-baseline gap-2 text-[17px] font-bold">
-              {quien} <span className="font-medium text-mute">{lista.length}</span>
-            </h3>
-            <ListaItems items={lista} mostrarRuta conDevuelto />
-          </section>
-        ))
+        <SeleccionItems prestados>
+          {[...porPersona].map(([quien, lista]) => (
+            <section key={quien}>
+              <ListaItems
+                items={lista}
+                mostrarRuta
+                conDevuelto
+                titulo={
+                  <>
+                    {quien} <span className="font-medium text-mute">{lista.length}</span>
+                  </>
+                }
+              />
+            </section>
+          ))}
+        </SeleccionItems>
       ) : (
         <p className="empty mt-4">No tenés nada prestado.</p>
       )}

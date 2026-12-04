@@ -36,3 +36,22 @@ export const VALORES_ESTADO = ESTADOS.map(([v]) => v) as ["bien", "medio", "mal"
 /** "usado" → "Usado"; null o desconocido → null. */
 export const textoCategoria = (v: string | null | undefined) => CATEGORIAS.find(([k]) => k === v)?.[1] ?? null;
 export const textoEstado = (v: string | null | undefined) => ESTADOS.find(([k]) => k === v)?.[1] ?? null;
+
+/** Hoy en Uruguay, como "AAAA-MM-DD" (lo que espera un <input type="date">). */
+export function hoyUY() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Montevideo" }).format(new Date());
+}
+
+/** "2026-12-03" → "3 dic." (con el año si no es el actual). */
+export function formatoFecha(iso: string | null | undefined) {
+  if (!iso) return "";
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  const conAnio = iso.slice(0, 4) !== hoyUY().slice(0, 4);
+  return d.toLocaleDateString("es-UY", {
+    day: "numeric",
+    month: "short",
+    ...(conAnio ? { year: "numeric" } : {}),
+    timeZone: "UTC",
+  });
+}

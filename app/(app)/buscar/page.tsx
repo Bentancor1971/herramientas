@@ -35,26 +35,39 @@ export default async function BuscarPage({ searchParams }: Props) {
       <h2 className="h-page m-0">Resultados para “{q}”</h2>
 
       {ubicaciones.length ? (
-        <>
-          <h3 className="mt-7 mb-2.5 flex items-baseline gap-2 text-[17px] font-bold">
-            Ubicaciones <span className="font-medium text-mute">{ubicaciones.length}</span>
-          </h3>
-          <GrillaUbicaciones ubicaciones={ubicaciones} />
-        </>
+        <GrillaUbicaciones
+          ubicaciones={ubicaciones}
+          titulo={
+            <>
+              Ubicaciones <span className="font-medium text-mute">{ubicaciones.length}</span>
+            </>
+          }
+        />
       ) : null}
 
-      <h3 className="mt-7 mb-2.5 flex items-baseline gap-2 text-[17px] font-bold">
-        Ítems <span className="font-medium text-mute">{items.length}</span>
-      </h3>
       {items.length ? (
-        <ListaItems items={items} mostrarRuta mostrarNotas />
+        <ListaItems
+          items={items}
+          mostrarRuta
+          mostrarNotas
+          titulo={
+            <>
+              Ítems <span className="font-medium text-mute">{items.length}</span>
+            </>
+          }
+        />
       ) : (
-        <div className="empty flex flex-wrap items-center gap-x-2 gap-y-2">
-          <span>No encontré {ubicaciones.length ? "ítems" : "nada"} con ese nombre.</span>
-          <BotonNuevoItem ubicacionId={null} nombre={q} className="btn btn-pri">
-            Agregar «{q}»
-          </BotonNuevoItem>
-        </div>
+        <>
+          <h3 className="mt-7 mb-2.5 flex items-baseline gap-2 text-[17px] font-bold">
+            Ítems <span className="font-medium text-mute">0</span>
+          </h3>
+          <div className="empty flex flex-wrap items-center gap-x-2 gap-y-2">
+            <span>No encontré {ubicaciones.length ? "ítems" : "nada"} con ese nombre.</span>
+            <BotonNuevoItem ubicacionId={null} nombre={q} className="btn btn-pri">
+              Agregar «{q}»
+            </BotonNuevoItem>
+          </div>
+        </>
       )}
     </>
   );

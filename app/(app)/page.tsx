@@ -42,16 +42,24 @@ export default async function Inicio() {
         </div>
       </div>
 
-      <h3 className="mt-7 mb-2.5 text-[17px] font-bold">Lugares</h3>
-      {raices.length ? <GrillaUbicaciones ubicaciones={raices} /> : <p className="empty">Sin ubicaciones todavía.</p>}
+      {raices.length ? (
+        <GrillaUbicaciones ubicaciones={raices} titulo="Lugares" />
+      ) : (
+        <>
+          <h3 className="mt-7 mb-2.5 text-[17px] font-bold">Lugares</h3>
+          <p className="empty">Sin ubicaciones todavía.</p>
+        </>
+      )}
 
       {sueltos.length ? (
-        <>
-          <h3 className="mt-7 mb-2.5 text-[17px] font-bold">
-            Sin ubicación <span className="font-medium text-mute">{sueltos.length}</span>
-          </h3>
-          <ListaItems items={sueltos} />
-        </>
+        <ListaItems
+          items={sueltos}
+          titulo={
+            <>
+              Sin ubicación <span className="font-medium text-mute">{sueltos.length}</span>
+            </>
+          }
+        />
       ) : null}
     </>
   );

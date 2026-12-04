@@ -80,25 +80,29 @@ export default async function UbicacionPage({ params }: Props) {
         </a>
       ) : null}
 
-      {adentro.length ? (
-        <>
-          <h3 className="mt-7 mb-2.5 text-[17px] font-bold">Adentro hay</h3>
-          <GrillaUbicaciones ubicaciones={adentro} />
-        </>
-      ) : null}
+      {adentro.length ? <GrillaUbicaciones ubicaciones={adentro} titulo="Adentro hay" /> : null}
 
-      <h3 className="mt-7 mb-2.5 flex items-baseline gap-2 text-[17px] font-bold">
-        Ítems acá <span className="font-medium text-mute">{items.length}</span>
-      </h3>
       {items.length ? (
-        <ListaItems items={items} />
+        <ListaItems
+          items={items}
+          titulo={
+            <>
+              Ítems acá <span className="font-medium text-mute">{items.length}</span>
+            </>
+          }
+        />
       ) : (
-        <div className="empty flex flex-wrap items-center gap-x-2 gap-y-1">
-          No hay ítems directamente en este lugar.
-          <BotonNuevoItem ubicacionId={ubicacion.id} className="link">
-            Agregar uno
-          </BotonNuevoItem>
-        </div>
+        <>
+          <h3 className="mt-7 mb-2.5 flex items-baseline gap-2 text-[17px] font-bold">
+            Ítems acá <span className="font-medium text-mute">0</span>
+          </h3>
+          <div className="empty flex flex-wrap items-center gap-x-2 gap-y-1">
+            No hay ítems directamente en este lugar.
+            <BotonNuevoItem ubicacionId={ubicacion.id} className="link">
+              Agregar uno
+            </BotonNuevoItem>
+          </div>
+        </>
       )}
     </>
   );

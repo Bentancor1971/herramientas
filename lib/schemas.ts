@@ -15,6 +15,12 @@ const textoOpcional = (max: number, msg: string) =>
 const opcionOpcional = <T extends [string, ...string[]]>(valores: T, msg: string) =>
   z.preprocess((v) => (v === "" || v == null ? null : v), z.enum(valores, { error: msg }).nullable());
 
+/** "AAAA-MM-DD" (de un <input type="date">). "" → null. */
+export const FechaOpcional = z.preprocess(
+  (v) => (v === "" || v == null ? null : v),
+  z.iso.date({ error: "La fecha no es válida" }).nullable(),
+);
+
 /** Acepta "0,5" y "0.5". "" → null. */
 const numeroOpcional = z.preprocess((v) => {
   if (v == null) return null;
@@ -31,12 +37,18 @@ export const ItemSchema = z
     stock_minimo: numeroOpcional,
     ubicacion_id: z.preprocess((v) => (v === "" || v == null ? null : v), Id.nullable()),
     prestado_a: textoOpcional(80, "El nombre de a quién se lo prestaste es muy largo"),
+    prestado_desde: FechaOpcional,
     categoria: opcionOpcional(VALORES_CATEGORIA, "Elegí nuevo o usado"),
     estado: opcionOpcional(VALORES_ESTADO, "Elegí bien, medio o mal"),
     notas: textoOpcional(2000, "Las notas son muy largas (máx. 2000)"),
   })
   // El mínimo solo tiene sentido en materiales.
-  .transform((it) => ({ ...it, stock_minimo: it.tipo === "material" ? it.stock_minimo : null }));
+  .transform((it) => ({
+    ...it,
+    stock_minimo: it.tipo === "material" ? it.stock_minimo : null,
+    // Sin persona no hay fecha (si se presta sin fecha, la base pone la de hoy).
+    prestado_desde: it.prestado_a ? it.prestado_desde : null,
+  }));
 
 export type ItemDatos = z.infer<typeof ItemSchema>;
 
@@ -95,6 +107,7 @@ export function itemDesdeForm(formData: FormData) {
     stock_minimo: formData.get("stock_minimo"),
     ubicacion_id: formData.get("ubicacion_id"),
     prestado_a: formData.get("prestado_a"),
+    prestado_desde: formData.get("prestado_desde"),
     categoria: formData.get("categoria"),
     estado: formData.get("estado"),
     notas: formData.get("notas"),

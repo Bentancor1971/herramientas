@@ -11,7 +11,7 @@ import { Modal } from "@/components/modal";
 import { SelectUbicacion } from "@/components/select-ubicacion";
 import { useToast } from "@/components/toast";
 import { aplicarCambioFoto, type CambioFoto } from "@/lib/fotos-cliente";
-import { CATEGORIAS, ESTADOS, type ItemVista } from "@/lib/items";
+import { CATEGORIAS, ESTADOS, hoyUY, type ItemVista } from "@/lib/items";
 
 /** Modal para crear o editar un ítem (con foto). Con `item` edita; sin `item` crea. */
 export function ItemModal({
@@ -105,6 +105,10 @@ function Formulario({
   const [tipo, setTipo] = useState(inicial.tipo);
   const [categoria, setCategoria] = useState(inicial.categoria);
   const [estado, setEstado] = useState(inicial.estado);
+  // La fecha del préstamo aparece cuando hay a quién (y arranca en hoy si no tenía).
+  const [prestadoA, setPrestadoA] = useState(item?.prestado_a ?? "");
+  // Un préstamo viejo sin fecha queda sin fecha (no se inventa); uno nuevo arranca en hoy.
+  const [desde] = useState(() => (item?.prestado_a ? (item.prestado_desde ?? "") : hoyUY()));
   const [foto, setFoto] = useState<CambioFoto>({ tipo: "igual" });
   const [error, setError] = useState<string>();
   const [pendiente, startTransition] = useTransition();
@@ -224,10 +228,24 @@ function Formulario({
         <SelectUbicacion name="ubicacion_id" defaultValue={item ? item.ubicacion_id : ubicacionDefault} />
       </label>
 
-      <label className="grid gap-1.5 text-sm font-semibold">
-        Prestado a
-        <input name="prestado_a" maxLength={80} placeholder="A nadie" defaultValue={item?.prestado_a ?? ""} />
-      </label>
+      <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <label className="grid gap-1.5 text-sm font-semibold">
+          Prestado a
+          <input
+            name="prestado_a"
+            maxLength={80}
+            placeholder="A nadie"
+            value={prestadoA}
+            onChange={(e) => setPrestadoA(e.target.value)}
+          />
+        </label>
+        {prestadoA.trim() ? (
+          <label className="grid gap-1.5 text-sm font-semibold">
+            Desde
+            <input name="prestado_desde" type="date" defaultValue={desde} max={hoyUY()} />
+          </label>
+        ) : null}
+      </div>
 
       <label className="grid gap-1.5 text-sm font-semibold">
         Notas

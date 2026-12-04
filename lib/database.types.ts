@@ -107,6 +107,7 @@ export type Database = {
           owner_id: string;
           para_reponer: boolean | null;
           prestado_a: string | null;
+          prestado_desde: string | null;
           stock_minimo: number | null;
           tipo: string;
           ubicacion_id: string | null;
@@ -127,6 +128,7 @@ export type Database = {
           owner_id?: string;
           para_reponer?: never;
           prestado_a?: string | null;
+          prestado_desde?: string | null;
           stock_minimo?: number | null;
           tipo?: string;
           ubicacion_id?: string | null;
@@ -146,6 +148,7 @@ export type Database = {
           owner_id?: string;
           para_reponer?: never;
           prestado_a?: string | null;
+          prestado_desde?: string | null;
           stock_minimo?: number | null;
           tipo?: string;
           ubicacion_id?: string | null;
@@ -298,6 +301,7 @@ export type Database = {
       };
     };
     Functions: {
+      actualizar_items: { Args: { p_filas: Json }; Returns: Json };
       anular_baja: { Args: { p_id: string }; Returns: undefined };
       borrar_ubicacion: { Args: { p_id: string }; Returns: Json };
       buscar: {
@@ -337,6 +341,7 @@ export type Database = {
         Args: { p_id: string; p_nuevo_padre: string };
         Returns: undefined;
       };
+      mover_ubicaciones: { Args: { p_filas: Json }; Returns: Json };
       normalizar: { Args: { texto: string }; Returns: string };
       reabrir_proyecto: { Args: { p_id: string }; Returns: undefined };
       restaurar_ubicacion: { Args: { p_snapshot: Json }; Returns: string };

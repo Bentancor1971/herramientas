@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     };
     const num = (n: number | null) => (n == null ? "" : String(n).replace(".", ","));
     const filas = [
-      ["Nombre", "Tipo", "Cantidad", "Unidad", "Mínimo", "Categoría", "Estado", "Ubicación", "Prestado a", "Notas"],
+      ["Nombre", "Tipo", "Cantidad", "Unidad", "Mínimo", "Categoría", "Estado", "Ubicación", "Prestado a", "Prestado desde", "Notas"],
       // El CSV es el inventario actual: lo dado de baja no va (está en la copia JSON y en /bajas).
       ...items.filter((i) => !i.dado_de_baja_en).map((i) => [
         i.nombre,
@@ -65,6 +65,7 @@ export async function GET(request: Request) {
         textoEstado(i.estado),
         i.ubicacion_id ? ruta.get(i.ubicacion_id) : "Sin ubicación",
         i.prestado_a,
+        i.prestado_desde ? i.prestado_desde.split("-").reverse().join("/") : "",
         i.notas,
       ]),
     ];
@@ -103,6 +104,7 @@ export async function GET(request: Request) {
       stock_minimo: i.stock_minimo,
       ubicacion_id: i.ubicacion_id,
       prestado_a: i.prestado_a,
+      prestado_desde: i.prestado_desde,
       categoria: i.categoria,
       estado: i.estado,
       notas: i.notas,

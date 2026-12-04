@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Item } from "@/lib/items";
-import { Id, itemDesdeForm, ItemSchema } from "@/lib/schemas";
+import { FechaOpcional, Id, itemDesdeForm, ItemSchema } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/server";
 import type { Resultado } from "./resultado";
 
@@ -49,15 +49,23 @@ export async function sumarCantidad(id: string, delta: number): Promise<Resultad
 
 const Persona = z.string().trim().min(1).max(80).nullable();
 
-/** Marca un ítem como devuelto (o, para deshacer, lo vuelve a poner como prestado a esa persona). */
-export async function cambiarPrestado(id: string, prestadoA: string | null): Promise<Resultado> {
+/**
+ * Marca un ítem como devuelto (o, para deshacer, lo vuelve a poner como prestado a esa persona
+ * desde esa fecha; sin fecha, la base pone la de hoy).
+ */
+export async function cambiarPrestado(
+  id: string,
+  prestadoA: string | null,
+  desde: string | null = null,
+): Promise<Resultado> {
   const persona = Persona.safeParse(prestadoA);
-  if (!Id.safeParse(id).success || !persona.success) return { ok: false, error: "Datos inválidos" };
+  const fecha = FechaOpcional.safeParse(desde);
+  if (!Id.safeParse(id).success || !persona.success || !fecha.success) return { ok: false, error: "Datos inválidos" };
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("items")
-    .update({ prestado_a: persona.data })
+    .update({ prestado_a: persona.data, prestado_desde: persona.data ? fecha.data : null })
     .eq("id", id)
     .select("id");
   if (error) return { ok: false, error: error.message };
@@ -88,20 +96,35 @@ const Restaurable = z.object({
 
 /** Deshacer: vuelve a insertar el ítem con el mismo id (y la misma foto). */
 export async function restaurarItem(item: Item): Promise<Resultado> {
-  const base = Restaurable.safeParse(item);
-  const datos = ItemSchema.safeParse(item);
-  if (!base.success || !datos.success) return { ok: false, error: "No hay nada para restaurar" };
+  return restaurarItems([item]);
+}
+
+/** Deshacer de un borrado (de uno o de varios): vuelve a insertarlos con el mismo id y la misma foto. */
+export async function restaurarItems(items: Item[]): Promise<Resultado> {
+  if (!Array.isArray(items) || !items.length || items.length > 500) return { ok: false, error: "No hay nada para restaurar" };
+
+  const filas = [];
+  for (const item of items) {
+    const base = Restaurable.safeParse(item);
+    const datos = ItemSchema.safeParse(item);
+    if (!base.success || !datos.success) return { ok: false, error: "No hay nada para restaurar" };
+    filas.push({ ...datos.data, ...base.data });
+  }
 
   const supabase = await createClient();
 
-  // Si su ubicación se borró mientras tanto, queda sin ubicación.
-  let ubicacion_id = datos.data.ubicacion_id;
-  if (ubicacion_id) {
-    const { data } = await supabase.from("ubicaciones").select("id").eq("id", ubicacion_id).maybeSingle();
-    if (!data) ubicacion_id = null;
+  // Si su ubicación se borró mientras tanto, quedan sin ubicación.
+  const ubIds = [...new Set(filas.map((f) => f.ubicacion_id).filter((u): u is string => !!u))];
+  const existen = new Set<string>();
+  if (ubIds.length) {
+    const { data, error } = await supabase.from("ubicaciones").select("id").in("id", ubIds);
+    if (error) return { ok: false, error: `No pude deshacer: ${error.message}` };
+    for (const u of data) existen.add(u.id);
   }
 
-  const { error } = await supabase.from("items").insert({ ...datos.data, ...base.data, ubicacion_id });
+  const { error } = await supabase
+    .from("items")
+    .insert(filas.map((f) => ({ ...f, ubicacion_id: f.ubicacion_id && existen.has(f.ubicacion_id) ? f.ubicacion_id : null })));
   if (error) return { ok: false, error: `No pude deshacer: ${error.message}` };
 
   refrescar();

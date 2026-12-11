@@ -228,7 +228,7 @@ function Formulario({
         <SelectUbicacion name="ubicacion_id" defaultValue={item ? item.ubicacion_id : ubicacionDefault} />
       </label>
 
-      <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <div className={`grid gap-2.5 ${prestadoA.trim() ? "sm:grid-cols-[minmax(0,1fr)_auto]" : ""}`}>
         <label className="grid gap-1.5 text-sm font-semibold">
           Prestado a
           <input

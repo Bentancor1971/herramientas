@@ -18,6 +18,8 @@ export function Modal({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Si el clic empezó adentro (por ejemplo, seleccionando texto con el mouse) y se soltó afuera, no cierra.
+  const empezoEnFondo = useRef(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -32,9 +34,13 @@ export function Modal({
     <dialog
       ref={ref}
       onClose={onCerrar}
+      onPointerDown={(e) => {
+        empezoEnFondo.current = e.target === ref.current;
+      }}
       onClick={(e) => {
-        // Click en el fondo oscuro (fuera de la caja) cierra.
-        if (e.target === ref.current) onCerrar();
+        // Click en el fondo oscuro (fuera de la caja) cierra, solo si también empezó ahí.
+        if (empezoEnFondo.current && e.target === ref.current) onCerrar();
+        empezoEnFondo.current = false;
       }}
       aria-labelledby="modal-titulo"
       className="m-auto w-[min(560px,calc(100%-32px))] max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain rounded-2xl bg-bg p-0 text-ink backdrop:bg-[rgba(8,10,12,.55)]"

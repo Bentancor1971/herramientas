@@ -316,6 +316,7 @@ export type Database = {
           ubicacion_id: string;
         }[];
       };
+      convertir_en_item: { Args: { p_id: string; p_tipo: string }; Returns: Json };
       dar_de_baja: {
         Args: {
           p_cantidad?: number;
@@ -325,6 +326,7 @@ export type Database = {
         };
         Returns: string;
       };
+      deshacer_convertir_en_item: { Args: { p_snapshot: Json }; Returns: string };
       f_unaccent: { Args: { texto: string }; Returns: string };
       fijar_material: {
         Args: {

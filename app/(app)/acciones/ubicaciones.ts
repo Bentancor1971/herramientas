@@ -90,3 +90,34 @@ export async function restaurarUbicacion(snapshot: Json): Promise<Resultado<{ id
   refrescar();
   return { ok: true, data: { id: data } };
 }
+
+/**
+ * Convierte la ubicación en un ítem (mismo nombre y foto) dentro de su ubicación padre.
+ * Lo que tenía adentro pasa al padre, igual que al eliminarla. Devuelve la "foto" para deshacer.
+ */
+export async function convertirEnItem(
+  id: string,
+  tipo: string,
+): Promise<Resultado<{ snapshot: Json; padreId: string | null }>> {
+  if (!Id.safeParse(id).success) return { ok: false, error: "Id inválido" };
+  const t = z.enum(["herramienta", "material"]).safeParse(tipo);
+  if (!t.success) return { ok: false, error: "Elegí herramienta o material" };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("convertir_en_item", { p_id: id, p_tipo: t.data });
+  if (error) return { ok: false, error: `No pude convertirla: ${error.message}` };
+
+  // Igual que al borrar: sin revalidar acá; el cliente navega al padre y refresca.
+  const padreId = (data as { ubicacion?: { padre_id?: string | null } })?.ubicacion?.padre_id ?? null;
+  return { ok: true, data: { snapshot: data, padreId } };
+}
+
+/** Deshace convertirEnItem: saca el ítem y vuelve a poner la ubicación como estaba. */
+export async function deshacerConvertirEnItem(snapshot: Json): Promise<Resultado> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("deshacer_convertir_en_item", { p_snapshot: snapshot });
+  if (error) return { ok: false, error: `No pude deshacer: ${error.message}` };
+
+  refrescar();
+  return { ok: true, data: undefined };
+}

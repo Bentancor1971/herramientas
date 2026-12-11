@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   borrarUbicacion,
+  convertirEnItem,
   crearUbicacion,
+  deshacerConvertirEnItem,
   editarUbicacion,
   restaurarUbicacion,
 } from "@/app/(app)/acciones/ubicaciones";
@@ -75,11 +77,13 @@ export function BotonNuevaUbicacion({
   );
 }
 
-/** Botón "Editar" de una ubicación: cambiar nombre, moverla o eliminarla (con deshacer). */
+/** Botón "Editar" de una ubicación: cambiar nombre, moverla, convertirla en ítem o eliminarla (con deshacer). */
 export function BotonEditarUbicacion({ ubicacion, fotoUrl }: { ubicacion: Ubicacion; fotoUrl?: string | null }) {
   const [abierto, setAbierto] = useState(false);
   const [foto, setFoto] = useState<CambioFoto>({ tipo: "igual" });
-  const [confirmando, setConfirmando] = useState(false);
+  // "eliminar" y "convertir" son pasos de confirmación dentro del mismo diálogo.
+  const [paso, setPaso] = useState<"editar" | "eliminar" | "convertir">("editar");
+  const [tipoItem, setTipoItem] = useState<"herramienta" | "material" | null>(null);
   const [error, setError] = useState<string>();
   const [pendiente, startTransition] = useTransition();
   const router = useRouter();
@@ -91,7 +95,8 @@ export function BotonEditarUbicacion({ ubicacion, fotoUrl }: { ubicacion: Ubicac
 
   function cerrar() {
     setAbierto(false);
-    setConfirmando(false);
+    setPaso("editar");
+    setTipoItem(null);
     setError(undefined);
     setFoto({ tipo: "igual" });
   }
@@ -131,6 +136,27 @@ export function BotonEditarUbicacion({ ubicacion, fotoUrl }: { ubicacion: Ubicac
     });
   }
 
+  function convertir() {
+    if (!tipoItem) return;
+    setError(undefined);
+    startTransition(async () => {
+      const r = await convertirEnItem(ubicacion.id, tipoItem);
+      if (!r.ok) return setError(r.error);
+      cerrar();
+      const { snapshot, padreId } = r.data;
+      router.push(padreId ? `/ubicacion/${padreId}` : "/");
+      router.refresh();
+      toast(`Ahora es un ítem: ${ubicacion.nombre}`, {
+        deshacer: async () => {
+          const rr = await deshacerConvertirEnItem(snapshot);
+          if (!rr.ok) return toast(rr.error);
+          router.refresh();
+          toast("Listo, quedó como antes");
+        },
+      });
+    });
+  }
+
   const adentro = [
     ubicacion.items_directos ? plural(ubicacion.items_directos, "ítem", "ítems") : null,
     ubicacion.sububicaciones ? plural(ubicacion.sububicaciones, "lugar", "lugares") : null,
@@ -144,9 +170,61 @@ export function BotonEditarUbicacion({ ubicacion, fotoUrl }: { ubicacion: Ubicac
       <Modal
         abierto={abierto}
         onCerrar={cerrar}
-        titulo={confirmando ? "¿Eliminar esta ubicación?" : "Editar ubicación"}
+        titulo={
+          paso === "eliminar"
+            ? "¿Eliminar esta ubicación?"
+            : paso === "convertir"
+              ? "¿Convertir en ítem?"
+              : "Editar ubicación"
+        }
       >
-        {confirmando ? (
+        {paso === "convertir" ? (
+          <div className="grid gap-3.5">
+            <p className="m-0">
+              <b>{ubicacion.nombre}</b> deja de ser un lugar y pasa a ser un ítem dentro de{" "}
+              <b>{padre?.nombre ?? "Sin ubicación"}</b>, con el mismo nombre y la misma foto (cantidad 1; después lo
+              podés editar).
+            </p>
+            {adentro.length ? (
+              <p className="m-0">
+                Lo que tiene adentro ({adentro.join(", ")}) pasa a <b>{padre?.nombre ?? "Sin ubicación"}</b>.
+              </p>
+            ) : null}
+            <p className="m-0 text-sm text-mute">Si le imprimiste una etiqueta QR, deja de funcionar.</p>
+            <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0">
+              <legend className="mb-1.5 text-sm font-semibold">¿Qué es?</legend>
+              {(
+                [
+                  ["herramienta", "Herramienta"],
+                  ["material", "Material o consumible"],
+                ] as const
+              ).map(([valor, texto]) => (
+                <label key={valor} className="block">
+                  <input
+                    type="radio"
+                    name="tipo_item"
+                    value={valor}
+                    checked={tipoItem === valor}
+                    onChange={() => setTipoItem(valor)}
+                    className="peer sr-only"
+                  />
+                  <span className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-line2 px-3.5 font-semibold peer-checked:border-ink peer-checked:bg-ink peer-checked:text-bg peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
+                    {texto}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <Error mensaje={error} />
+            <div className="mt-1.5 flex flex-wrap items-center justify-end gap-2">
+              <button type="button" className="btn" onClick={() => setPaso("editar")}>
+                Cancelar
+              </button>
+              <button type="button" className="btn btn-pri" onClick={convertir} disabled={pendiente || !tipoItem}>
+                {pendiente ? "Convirtiendo…" : "Convertir en ítem"}
+              </button>
+            </div>
+          </div>
+        ) : paso === "eliminar" ? (
           <div className="grid gap-3.5">
             <p className="m-0">
               <b>{ubicacion.nombre}</b> se borra.{" "}
@@ -160,7 +238,7 @@ export function BotonEditarUbicacion({ ubicacion, fotoUrl }: { ubicacion: Ubicac
             </p>
             <Error mensaje={error} />
             <div className="mt-1.5 flex flex-wrap items-center justify-end gap-2">
-              <button type="button" className="btn" onClick={() => setConfirmando(false)}>
+              <button type="button" className="btn" onClick={() => setPaso("editar")}>
                 Cancelar
               </button>
               <button type="button" className="btn btn-danger" onClick={eliminar} disabled={pendiente}>
@@ -177,9 +255,19 @@ export function BotonEditarUbicacion({ ubicacion, fotoUrl }: { ubicacion: Ubicac
               onCancelar={cerrar}
               pendiente={pendiente}
               izquierda={
-                <button type="button" className="btn btn-danger" onClick={() => setConfirmando(true)}>
-                  Eliminar
-                </button>
+                <>
+                  <button type="button" className="btn btn-danger" onClick={() => setPaso("eliminar")}>
+                    Eliminar
+                  </button>
+                  <button
+                    type="button"
+                    className="link text-mute"
+                    onClick={() => setPaso("convertir")}
+                    title="Para algo que se cargó como lugar pero es un objeto (un tarro, un bolso)"
+                  >
+                    Convertir en ítem…
+                  </button>
+                </>
               }
             />
           </form>

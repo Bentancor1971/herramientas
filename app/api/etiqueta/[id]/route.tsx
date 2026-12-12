@@ -18,7 +18,7 @@ function tamanoNombre(nombre: string) {
 }
 
 /**
- * Etiqueta PNG de una ubicación: QR + nombre como cinta de rotuladora + ruta.
+ * Etiqueta PNG de una ubicación: QR + nombre como cinta de rotuladora (sin la ruta, para que no quede vieja si se mueve).
  * GET /api/etiqueta/[id]  (con ?ver=1 la muestra en vez de descargarla)
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -27,14 +27,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const supabase = await createClient();
   const { data: u } = await supabase
-    .from("ubicaciones_con_ruta")
-    .select("id, nombre, ruta_nombres")
+    .from("ubicaciones")
+    .select("id, nombre")
     .eq("id", id)
     .maybeSingle();
   if (!u?.nombre) return NextResponse.json({ error: "Esa ubicación no existe" }, { status: 404 });
 
   const nombre = u.nombre;
-  const padres = (u.ruta_nombres ?? []).slice(0, -1).join(" › ");
+  // Sin la ruta impresa: la etiqueta sirve aunque la ubicación cambie de lugar (el QR va por id).
   const [qr, condensada, medium] = await Promise.all([
     qrPngDataUrl(urlUbicacion(id), 168 * ESC),
     leerFuente("Archivo-Condensada-ExtraBold.ttf"),
@@ -90,20 +90,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             >
               {nombre}
             </div>
-          </div>
-          <div
-            style={{
-              display: "block",
-              marginTop: 12 * ESC,
-              fontSize: 18 * ESC,
-              lineHeight: 1.3,
-              color: "#444444",
-              lineClamp: 2,
-              maxHeight: 48 * ESC,
-              overflow: "hidden",
-            }}
-          >
-            {padres || "Espacio principal"}
           </div>
           <div style={{ display: "flex", marginTop: "auto", fontSize: 15 * ESC, color: "#777777" }}>
             Escaneá para ver qué hay adentro

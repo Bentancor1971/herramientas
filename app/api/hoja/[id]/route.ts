@@ -36,12 +36,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const [etiquetas, fuente] = await Promise.all([
     Promise.all(
       lista.map(async (u) => {
-        const padres = u.ruta_nombres.slice(0, -1).join(" › ") || "Espacio principal";
+        // Sin la ruta impresa: la etiqueta sirve aunque la ubicación cambie de lugar (el QR va por id).
         return `<div class="et">
   <div class="qr">${await qrSvg(urlUbicacion(u.id))}</div>
   <div class="tx">
     <span class="cinta">${esc(u.nombre)}</span>
-    <span class="ruta">${esc(padres)}</span>
     <span class="pie">Escaneá para ver qué hay adentro</span>
   </div>
 </div>`;
@@ -79,9 +78,8 @@ body{margin:0;font-family:"Archivo",Arial,sans-serif;color:#16181b}
 .tx{display:flex;flex-direction:column;gap:1.2mm;min-width:0;flex:1;height:100%;justify-content:center}
 .cinta{align-self:flex-start;max-width:100%;background:#16181b;color:#fff;font-weight:800;font-stretch:80%;font-size:4.1mm;line-height:1.15;
   padding:.6mm 1.6mm .8mm;border-radius:.8mm;box-shadow:inset 0 -.5mm 0 rgba(0,0,0,.3);
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
   print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.ruta{font-size:2.6mm;line-height:1.25;color:#444;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pie{font-size:2.1mm;color:#777}
 @page{size:A4;margin:0}
 @media print{
